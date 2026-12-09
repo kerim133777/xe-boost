@@ -1,0 +1,30 @@
+[Unit]
+Description=Intel Xe GPU Boost Watcher
+Documentation=man:xe-boost-watcher.sh(1)
+After=multi-user.target power-profiles-daemon.service
+Wants=power-profiles-daemon.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/xe-boost-watcher.sh
+Restart=always
+RestartSec=5
+RestartPreventExitStatus=1
+# Security hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+# Allow MSR access and hwmon
+CapabilityBoundingSet=CAP_SYS_RAWIO CAP_DAC_OVERRIDE
+AmbientCapabilities=CAP_SYS_RAWIO
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=xe-boost
+
+[Install]
+WantedBy=multi-user.target
