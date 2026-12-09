@@ -19,7 +19,7 @@ export BOOST_VALUE_601=0x1C0            # Boost PL1 (28W = 0x1C0/8)
 export GT_STOCK=0x004281b800df8100      # MSR 0x610 stock value
 export GT_BOOST=0x004201b800de8208      # MSR 0x610 boost value
 export MAX_TEMP_C=90                    # Thermal guard threshold
-export DRY_RUN=false                    # Set true to test without writing MSRs
+export DRY_RUN="${DRY_RUN:-false}"      # Set true to test without writing MSRs
 
 # === STATE ===
 ORIGINAL_MSR_601=()
@@ -79,11 +79,15 @@ detect_cpu() {
         warn "Continuing anyway - verify MSR values manually!"
     fi
 
-    # Verify MSR module
+    # Verify MSR access (module or built-in)
     # shellcheck disable=SC2337  # grep -q in pipefail is safe here
     if ! lsmod | grep -q "^msr "; then
-        info "Loading MSR kernel module..."
-        modprobe msr || die "Failed to load msr module (need root)"
+        if [[ -e /dev/cpu/0/msr ]]; then
+            debug "MSR support built into kernel"
+        else
+            info "Loading MSR kernel module..."
+            modprobe msr || die "Failed to load msr module (need root)"
+        fi
     fi
 
     export CPU_FAMILY="$family" CPU_MODEL="$model" CPU_STEPPING="$stepping"
@@ -92,8 +96,12 @@ detect_cpu() {
 # === MSR SAFETY ===
 read_msr_safe() {
     local msr="$1" core="${2:-0}"
+    if [[ "$DRY_RUN" == "true" ]]; then
+        printf "0x00000180"
+        return 0
+    fi
     local val
-    val=$(rdmsr -c "$core" "$msr" 2>/dev/null) || die "Failed to read MSR $msr on core $core"
+    val=$(rdmsr -p "$core" -x "$msr" 2>/dev/null) || die "Failed to read MSR $msr on core $core"
     printf "0x%s" "$val"
 }
 
@@ -108,13 +116,16 @@ write_msr_safe() {
 
     case "$scope" in
         package) wrmsr -p "$core" "$msr" "$value" ;;
-        core)    wrmsr -c "$core" "$msr" "$value" ;;
+        core)    wrmsr -p "$core" "$msr" "$value" ;;
         *)       die "Invalid scope: $scope" ;;
     esac || die "wrmsr failed for MSR $msr"
 
-    # Verify write
+    # Verify write (normalize hex: strip leading zeros after 0x)
     verify_val=$(read_msr_safe "$msr" "$core")
-    if [[ "$verify_val" != "$value" ]]; then
+    local norm_value norm_verify
+    norm_value=$(printf "0x%x" "$value")
+    norm_verify=$(printf "0x%x" "$verify_val")
+    if [[ "$norm_verify" != "$norm_value" ]]; then
         die "MSR $msr verification failed: wrote $value, read back $verify_val"
     fi
     debug "MSR $msr verified: $value"
@@ -132,12 +143,12 @@ backup_msrs() {
     done
 }
 
-# Restore original MSR values
+# Restore original MSR values (use config stock values for reliability)
 restore_msrs() {
-    info "Restoring original MSR values..."
+    info "Restoring stock MSR values from config..."
     for ((i=0; i<CPU_COUNT; i++)); do
-        write_msr_safe "$MSR_POWER_CTL" "${ORIGINAL_MSR_601[i]}" "core" "$i"
-        write_msr_safe "$MSR_GT_CTRL" "${ORIGINAL_MSR_610[i]}" "core" "$i"
+        write_msr_safe "$MSR_POWER_CTL" "$STOCK_VALUE_601" "core" "$i"
+        write_msr_safe "$MSR_GT_CTRL" "$GT_STOCK" "core" "$i"
     done
 }
 
@@ -159,12 +170,21 @@ check_thermal() {
 # === GPU FREQUENCY DETECTION ===
 find_gpu_freq_dirs() {
     local dirs=()
-    # More robust: find all freq0 dirs under Xe/Intel GPUs
+    # Search both /sys/class/drm (shallow) and /sys/devices/pci* (for xe driver paths)
+    # Avoid find -L which can hang on deep symlink chains
+    local search_paths=()
     while IFS= read -r -d '' dir; do
+        search_paths+=("$dir")
+    done < <(find /sys/class/drm -maxdepth 4 -name "freq0" -type d -print0 2>/dev/null)
+    while IFS= read -r -d '' dir; do
+        search_paths+=("$dir")
+    done < <(find /sys/devices/pci* -name "freq0" -type d -print0 2>/dev/null)
+
+    for dir in "${search_paths[@]}"; do
         if [[ -f "$dir/rp0_freq" && -f "$dir/rpe_freq" && -f "$dir/min_freq" ]]; then
             dirs+=("$dir")
         fi
-    done < <(find /sys/class/drm -name "freq0" -type d -print0 2>/dev/null)
+    done
 
     if [[ ${#dirs[@]} -eq 0 ]]; then
         die "No Intel Xe GPU frequency control directories found"

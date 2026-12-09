@@ -92,15 +92,8 @@ apply_stock() {
     info "Reverting to STOCK mode..."
     check_thermal
 
-    # Restore MSR 0x601 to original PL1
-    for ((i=0; i<CPU_COUNT; i++)); do
-        write_msr_safe "$MSR_POWER_CTL" "${ORIGINAL_MSR_601[i]}" "core" "$i"
-    done
-
-    # Restore MSR 0x610
-    for ((i=0; i<CPU_COUNT; i++)); do
-        write_msr_safe "$MSR_GT_CTRL" "${ORIGINAL_MSR_610[i]}" "core" "$i"
-    done
+    # Restore MSRs to stock values from config
+    restore_msrs
 
     # GPU min_freq = rpe_freq (efficient)
     apply_gpu_freq "efficient"

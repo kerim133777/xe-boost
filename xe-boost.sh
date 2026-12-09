@@ -184,11 +184,21 @@ find_gpu_freq_dirs() {
         return 0
     fi
     local dirs=()
+    # Search both /sys/class/drm (shallow) and /sys/devices/pci* (for xe driver paths)
+    # Avoid find -L which can hang on deep symlink chains
+    local search_paths=()
     while IFS= read -r -d '' dir; do
+        search_paths+=("$dir")
+    done < <(find /sys/class/drm -maxdepth 4 -name "freq0" -type d -print0 2>/dev/null)
+    while IFS= read -r -d '' dir; do
+        search_paths+=("$dir")
+    done < <(find /sys/devices/pci* -name "freq0" -type d -print0 2>/dev/null)
+
+    for dir in "${search_paths[@]}"; do
         if [[ -f "$dir/rp0_freq" && -f "$dir/rpe_freq" && -f "$dir/min_freq" ]]; then
             dirs+=("$dir")
         fi
-    done < <(find /sys/class/drm -name "freq0" -type d -print0 2>/dev/null)
+    done
 
     if [[ ${#dirs[@]} -eq 0 ]]; then
         die "No Intel Xe GPU frequency control directories found"

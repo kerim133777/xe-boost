@@ -42,9 +42,9 @@ fi
 model=$(awk -F: '/^model\t/ {print $2; exit}' /proc/cpuinfo | xargs)
 echo "CPU model: $model"
 
-# Check GPU freq dirs
+# Check GPU freq dirs (search both class/drm and pci devices)
 # shellcheck disable=SC2337  # grep -q in pipefail is safe here
-if ! find /sys/class/drm -name "freq0" -type d | grep -q .; then
+if ! (find /sys/class/drm -maxdepth 4 -name "freq0" -type d 2>/dev/null; find /sys/devices/pci* -name "freq0" -type d 2>/dev/null) | grep -q .; then
     echo "ERROR: No Intel Xe GPU frequency control found"
     exit 1
 fi
