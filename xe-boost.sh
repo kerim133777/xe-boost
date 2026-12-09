@@ -279,11 +279,11 @@ apply_stock() {
     check_thermal
 
     for ((i=0; i<CPU_COUNT; i++)); do
-        write_msr_safe "$MSR_POWER_CTL" "${ORIGINAL_MSR_601[i]}" "core" "$i"
+        write_msr_safe "$MSR_POWER_CTL" "$STOCK_VALUE_601" "core" "$i"
     done
 
     for ((i=0; i<CPU_COUNT; i++)); do
-        write_msr_safe "$MSR_GT_CTRL" "${ORIGINAL_MSR_610[i]}" "core" "$i"
+        write_msr_safe "$MSR_GT_CTRL" "$GT_STOCK" "core" "$i"
     done
 
     apply_gpu_freq "efficient"
