@@ -405,7 +405,7 @@ install_xe_boost() {
     # Pre-flight checks
     grep -q "GenuineIntel" /proc/cpuinfo || die "Not an Intel CPU"
     # shellcheck disable=SC2337  # grep -q in pipefail is safe here
-    find /sys/class/drm -name "freq0" -type d | grep -q . || die "No Intel Xe GPU frequency control found"
+    (find /sys/class/drm -maxdepth 4 -name "freq0" -type d 2>/dev/null; find /sys/devices/pci* -name "freq0" -type d 2>/dev/null) | grep -q . || die "No Intel Xe GPU frequency control found"
     systemctl is-active --quiet power-profiles-daemon 2>/dev/null || warn "power-profiles-daemon not running"
     # shellcheck disable=SC2337  # grep -q in pipefail is safe here
     lsmod | grep -q "^msr " || { modprobe msr; echo "msr" > /etc/modules-load.d/msr.conf; }
