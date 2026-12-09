@@ -24,28 +24,21 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y shellcheck
 
-      - name: Run ShellCheck on all scripts
+      - name: Run ShellCheck on xe-boost.sh
         run: |
           shellcheck --version
-          shellcheck -x \
-            install-xe-boost.sh \
-            xe-boost-apply.sh \
-            xe-boost-common.sh \
-            xe-boost-watcher.sh \
-            xe-boost-uninstall.sh
+          shellcheck -x xe-boost.sh
 
       - name: Check for common issues
         run: |
           # Check for set -euo pipefail
-          for f in *.sh; do
-            if ! head -20 "$f" | grep -q 'set -euo pipefail'; then
-              echo "⚠️  $f: missing 'set -euo pipefail'"
-            fi
-          done
+          if ! head -20 xe-boost.sh | grep -q 'set -euo pipefail'; then
+            echo "⚠️  xe-boost.sh: missing 'set -euo pipefail'"
+          fi
 
           # Check for hardcoded paths that should be config
-          if grep -r '0x1[8C]0' --include="*.sh" | grep -v "xe-boost-common.sh" | grep -v "test"; then
-            echo "⚠️  Hardcoded MSR values found outside common lib"
+          if grep -r '0x1[8C]0' --include="*.sh" | grep -v test; then
+            echo "⚠️  Hardcoded MSR values found"
           fi
 
           # Check for wrmsr -a usage

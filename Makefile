@@ -2,16 +2,15 @@
 # Common development tasks
 
 SHELL := /bin/bash
-SCRIPTS := install-xe-boost.sh xe-boost-apply.sh xe-boost-common.sh xe-boost-watcher.sh xe-boost-uninstall.sh
+SCRIPT := xe-boost.sh
 CONFIG := xe-boost.conf
-SERVICE := xe-boost-watcher.service
 
 .PHONY: help lint test dry-run integration-test install uninstall clean dev-setup release-check
 
 help:
 	@echo "xe-boost Development Tasks"
 	@echo ""
-	@echo "  make lint           - Run ShellCheck on all scripts"
+	@echo "  make lint           - Run ShellCheck on xe-boost.sh"
 	@echo "  make test           - Run unit tests (bats)"
 	@echo "  make dry-run        - Run logic validation in dry-run mode"
 	@echo "  make integration-test - Run integration tests (requires root + hardware)"
@@ -20,11 +19,13 @@ help:
 	@echo "  make dev-setup      - Install development dependencies"
 	@echo "  make release-check  - Full pre-release validation"
 	@echo "  make clean          - Remove test artifacts"
+	@echo "  make status         - Show current status (requires root)"
+	@echo "  make logs           - Follow service logs"
 
 lint:
 	@echo "Running ShellCheck..."
 	shellcheck --version
-	shellcheck -x $(SCRIPTS)
+	shellcheck -x $(SCRIPT)
 
 test:
 	@echo "Running unit tests..."
@@ -33,7 +34,7 @@ test:
 dry-run:
 	@echo "Running dry-run validation..."
 	@export DRY_RUN=true; \
-	source ./xe-boost-common.sh; \
+	source ./xe-boost.sh; \
 	init_common; \
 	echo "✅ Config loaded, CPU detected: family=$$CPU_FAMILY model=$$CPU_MODEL"; \
 	echo "✅ Dry-run mode works"
@@ -41,20 +42,20 @@ dry-run:
 integration-test:
 	@echo "Running integration tests (requires root)..."
 	@if [ "$$EUID" -ne 0 ]; then echo "Run as root: sudo make integration-test"; exit 1; fi
-	@./xe-boost-apply.sh start --dry-run
-	@./xe-boost-apply.sh end --dry-run
-	@./xe-boost-apply.sh status
+	./xe-boost.sh start --dry-run
+	./xe-boost.sh end --dry-run
+	./xe-boost.sh status
 	@echo "✅ Integration test passed (dry-run)"
 
 install:
 	@echo "Installing xe-boost..."
 	@if [ "$$EUID" -ne 0 ]; then echo "Run as root: sudo make install"; exit 1; fi
-	./install-xe-boost.sh
+	./xe-boost.sh install
 
 uninstall:
 	@echo "Uninstalling xe-boost..."
 	@if [ "$$EUID" -ne 0 ]; then echo "Run as root: sudo make uninstall"; exit 1; fi
-	./xe-boost-uninstall.sh
+	./xe-boost.sh uninstall
 
 dev-setup:
 	@echo "Installing development dependencies..."
@@ -77,13 +78,13 @@ clean:
 
 # Convenience targets
 status:
-	xe-boost-apply.sh status
+	sudo xe-boost.sh status
 
 logs:
-	journalctl -u xe-boost-watcher -f
+	journalctl -u xe-boost -f
 
 edit-config:
 	sudoedit /etc/xe-boost.conf
 
 restart:
-	sudo systemctl restart xe-boost-watcher
+	sudo systemctl restart xe-boost

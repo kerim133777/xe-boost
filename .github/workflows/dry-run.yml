@@ -28,9 +28,9 @@ jobs:
 
       - name: Test dry-run mode
         run: |
-          # Source common lib and test functions in dry-run mode
+          # Source xe-boost.sh and test functions in dry-run mode
           export DRY_RUN=true
-          source ./xe-boost-common.sh
+          source ./xe-boost.sh
           init_common
 
           # Test config loading

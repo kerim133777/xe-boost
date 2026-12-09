@@ -36,7 +36,7 @@
 | 📊 **Structured Logging** | systemd journal with levels (info/warn/err/debug) |
 | 🔌 **Power Profile Integration** | Watches `power-profiles-daemon` via D-Bus, applies boost on "performance" |
 | 📦 **Systemd Service** | Hardened unit (no-new-privs, minimal capabilities, restart policy) |
-| 🗑️ **Clean Uninstall** | `xe-boost-uninstall.sh` removes everything + restores stock |
+| 🗑️ **Clean Uninstall** | `xe-boost.sh uninstall` removes everything + restores stock |
 
 ---
 
@@ -49,28 +49,28 @@
 | 14th Gen | Raptor Lake Refresh | 6 | 186–191 | 🟡 Untested |
 | Core Ultra | Meteor Lake | 6 | 190, 191 | 🟡 Untested |
 
-**Your CPU:** Run `xe-boost-apply.sh status` to see detected family/model.
+**Your CPU:** Run `xe-boost.sh status` to see detected family/model.
 
 ---
 
 ## Quick Start
 
-### Option 1: Full Install (Multi-File, Systemd Service)
+### Single-File Install (All-in-One)
 ```bash
 # Clone and install
 git clone https://github.com/kerim133777/xe-boost.git
 cd xe-boost
-sudo ./install-xe-boost.sh
+sudo ./xe-boost.sh install
 ```
 
 The installer:
 1. Runs pre-flight checks (CPU, GPU, power-profiles-daemon)
 2. Performs a **dry-run** to verify MSR values
 3. Prompts for confirmation before writing anything
-4. Installs scripts to `/usr/local/bin`, config to `/etc/xe-boost.conf`
-5. Enables and starts the systemd service
+4. Installs script to `/usr/local/bin`, config to `/etc/xe-boost.conf`
+5. Enables and starts the systemd service (`xe-boost.service`)
 
-### Option 2: Single-File Standalone
+### Standalone Usage (No Install)
 ```bash
 # Download and run directly (no install needed)
 curl -fsSL https://raw.githubusercontent.com/kerim133777/xe-boost/master/xe-boost.sh -o xe-boost.sh
@@ -79,10 +79,7 @@ chmod +x xe-boost.sh
 # Test with dry-run
 ./xe-boost.sh status --dry-run
 
-# Install systemd service from single file
-sudo ./xe-boost.sh install
-
-# Manual control
+# Manual control (requires sudo for MSR access)
 sudo ./xe-boost.sh start    # Apply boost
 sudo ./xe-boost.sh end      # Revert to stock
 ./xe-boost.sh status        # View current state
@@ -95,34 +92,19 @@ The single file `xe-boost.sh` contains **all features** (config, CPU detection, 
 
 ## Usage
 
-### Manual Control (Multi-File Version)
+### Manual Control
 ```bash
 # View current state (MSRs, GPU frequencies, temperatures)
-xe-boost-apply.sh status
+xe-boost.sh status
 
 # Apply boost (higher PL1, max GPU freq)
-sudo xe-boost-apply.sh start
+sudo xe-boost.sh start
 
 # Revert to stock
-sudo xe-boost-apply.sh end
+sudo xe-boost.sh end
 
 # Test without writing MSRs
-xe-boost-apply.sh start --dry-run
-```
-
-### Manual Control (Single-File Version)
-```bash
-# View current state
-./xe-boost.sh status
-
-# Apply boost (higher PL1, max GPU freq)
-sudo ./xe-boost.sh start
-
-# Revert to stock
-sudo ./xe-boost.sh end
-
-# Test without writing MSRs
-./xe-boost.sh start --dry-run
+xe-boost.sh start --dry-run
 ```
 
 ### Automatic (via power profile)
@@ -136,15 +118,11 @@ powerprofilesctl set balanced
 
 ### Logs & Debugging
 ```bash
-# Follow service logs (multi-file)
-journalctl -u xe-boost-watcher -f
-
-# Follow service logs (single-file service)
+# Follow service logs
 journalctl -u xe-boost -f
 
 # Enable debug logging
-XE_BOOST_DEBUG=1 xe-boost-apply.sh status
-XE_BOOST_DEBUG=1 ./xe-boost.sh status
+XE_BOOST_DEBUG=1 xe-boost.sh status
 ```
 
 ---
@@ -176,21 +154,14 @@ MAX_TEMP_C=90
 
 ## Uninstall
 
-### Multi-File Version
 ```bash
-sudo xe-boost-uninstall.sh
+sudo xe-boost.sh uninstall
 ```
 
-### Single-File Version
-```bash
-sudo ./xe-boost.sh uninstall
-```
-
-Both uninstallers:
-- Stop/disable service
-- Restore original MSR values
-- Remove all installed files
-- Optionally remove `msr` kernel module auto-load
+- Stops/disables service
+- Restores original MSR values
+- Removes all installed files
+- Optionally removes `msr` kernel module auto-load
 
 ---
 
@@ -215,9 +186,9 @@ Both uninstallers:
                            │ D-Bus: ActiveProfile changed
                            ▼
 ┌─────────────────────────────────────────────────────────────┐
-│                    xe-boost-watcher.sh                       │
+│                    xe-boost.sh watcher                       │
 │  • Monitors D-Bus for profile changes                        │
-│  • Calls xe-boost-apply.sh start/end                         │
+│  • Applies boost on "performance", stock on "balanced"       │
 └──────────────────────────┬──────────────────────────────────┘
                            │
            ┌───────────────┴───────────────┐

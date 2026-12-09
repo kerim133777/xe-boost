@@ -486,40 +486,41 @@ uninstall_xe_boost() {
 }
 
 # ============================================================================
-# MAIN ENTRY
+# MAIN ENTRY (only runs when executed directly, not when sourced)
 # ============================================================================
-# Parse --dry-run flag
-if [[ -n "${2:-}" && "$2" == "--dry-run" ]] || [[ "${1:-}" == "--dry-run" ]]; then
-    DRY_RUN=true
-    [[ "${1:-}" == "--dry-run" ]] && shift
-fi
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    # Parse --dry-run flag
+    if [[ -n "${2:-}" && "$2" == "--dry-run" ]] || [[ "${1:-}" == "--dry-run" ]]; then
+        DRY_RUN=true
+        [[ "${1:-}" == "--dry-run" ]] && shift
+    fi
 
-MODE="${1:-}"
+    MODE="${1:-}"
 
-case "$MODE" in
-    install)
-        install_xe_boost
-        ;;
-    uninstall)
-        uninstall_xe_boost
-        ;;
-    start)
-        init_common
-        apply_boost
-        ;;
-    end)
-        init_common
-        apply_stock
-        ;;
-    status)
-        init_common
-        show_status
-        ;;
-    watcher)
-        run_watcher
-        ;;
-    *)
-        cat <<EOF
+    case "$MODE" in
+        install)
+            install_xe_boost
+            ;;
+        uninstall)
+            uninstall_xe_boost
+            ;;
+        start)
+            init_common
+            apply_boost
+            ;;
+        end)
+            init_common
+            apply_stock
+            ;;
+        status)
+            init_common
+            show_status
+            ;;
+        watcher)
+            run_watcher
+            ;;
+        *)
+            cat <<EOF
 Usage: $0 [install|uninstall|start|end|status|watcher] [--dry-run]
 
   install      Install systemd service and script (requires root)
@@ -536,6 +537,7 @@ Config: /etc/xe-boost.conf (create/edit for your CPU SKU)
     instability, overheating, or permanent damage. Test with --dry-run first.
     Verify MSR values for your specific CPU in /etc/xe-boost.conf.
 EOF
-        exit 1
-        ;;
-esac
+            exit 1
+            ;;
+    esac
+fi
