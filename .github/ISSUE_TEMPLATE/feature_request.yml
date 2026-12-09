@@ -1,0 +1,51 @@
+name: Feature Request
+description: Suggest a new feature or improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting a feature! Please describe what you'd like to see.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What problem does this solve? Why is it needed?
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: How should this work? Include UI/UX, config options, CLI changes.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Other approaches you've thought of and why they're less ideal.
+
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety Considerations
+      options:
+        - label: This change does not affect MSR writes or hardware control
+        - label: If it does, I've described how safety is maintained
+        - label: I understand this requires extra review for hardware safety
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - "High - blocks my use case"
+        - "Medium - would improve workflow"
+        - "Low - nice to have"
+    validations:
+      required: true

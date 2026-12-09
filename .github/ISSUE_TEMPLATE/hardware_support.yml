@@ -1,0 +1,79 @@
+name: New Hardware Support
+description: Request support for a new CPU/GPU generation
+title: "[Hardware]: "
+labels: ["hardware-support"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Requesting support for a new CPU model. **This requires hardware access for testing.**
+
+  - type: input
+    id: cpu-model
+    attributes:
+      label: CPU Model (from /proc/cpuinfo)
+      description: Exact `model` number (e.g., 186, 190, 154)
+      placeholder: "190"
+    validations:
+      required: true
+
+  - type: input
+    id: cpu-name
+    attributes:
+      label: CPU Name
+      description: Full model name from `model name` field
+      placeholder: "Intel Core Ultra 7 155H"
+    validations:
+      required: true
+
+  - type: input
+    id: generation
+    attributes:
+      label: Generation / Codename
+      description: e.g., Meteor Lake, Arrow Lake, Lunar Lake
+      placeholder: "Meteor Lake"
+    validations:
+      required: true
+
+  - type: textarea
+    id: msr-info
+    attributes:
+      label: MSR Information (if known)
+      description: |
+        If you have Intel SDM access or have reverse-engineered MSR layouts:
+        - MSR 0x601 bit layout (PL1 field position/size)
+        - MSR 0x610 purpose and bit layout
+        - Stock PL1 value for your SKU (Watts)
+        - Stock GPU control value
+      render: text
+
+  - type: textarea
+    id: test-results
+    attributes:
+      label: Dry-Run Test Results
+      description: |
+        Run `DRY_RUN=true xe-boost-apply.sh start` and paste output.
+        Also include `xe-boost-apply.sh status` output.
+      render: bash
+
+  - type: checkboxes
+    id: testing
+    attributes:
+      label: Testing Commitment
+      options:
+        - label: I have physical access to this hardware
+          required: true
+        - label: I can test dry-run mode extensively
+          required: true
+        - label: I can test live mode with thermal monitoring
+          required: true
+        - label: I can provide before/after benchmarks
+        - label: I'll help maintain support for this generation
+
+  - type: input
+    id: contact
+    attributes:
+      label: Contact for Testing
+      description: GitHub username or email for follow-up
+    validations:
+      required: true

@@ -1,0 +1,78 @@
+site_name: xe-boost
+site_description: Safe, configurable Intel Xe GPU boost for Linux
+site_author: xe-boost contributors
+site_url: https://kerim133777.github.io/xe-boost
+repo_url: https://github.com/kerim133777/xe-boost
+repo_name: kerim133777/xe-boost
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - search.highlight
+    - search.share
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+
+plugins:
+  - search
+  - git-revision-date-localized:
+      enable_creation_date: true
+  - git-authors:
+      exclude: "dependabot[bot]"
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Usage: usage.md
+  - Configuration: configuration.md
+  - MSR Values: msr-values.md
+  - Troubleshooting: troubleshooting.md
+  - Contributing: ../CONTRIBUTING.md
+  - Security: ../SECURITY.md
+  - Changelog: ../CHANGELOG.md
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/kerim133777/xe-boost
+  generator: false
+
+copyright: |
+  &copy; 2024 xe-boost contributors - MIT License

@@ -1,0 +1,40 @@
+# Build artifacts
+*.tar.gz
+*.zip
+dist/
+build/
+
+# Local config (never commit real configs)
+/etc/xe-boost.conf
+*.local.conf
+
+# Logs
+*.log
+journald-*.log
+
+# Editor/IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Test artifacts
+bats-*
+.test-results/
+coverage/
+
+# Release
+release/
+*.deb
+*.rpm
+*.apk
+
+# Temporary files
+/tmp/xe-boost*
+/var/tmp/xe-boost*
+
+# Backup files
+*.bak
+*.orig

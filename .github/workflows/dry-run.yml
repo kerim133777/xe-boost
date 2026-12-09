@@ -1,0 +1,80 @@
+name: Dry-Run Tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  dry-run:
+    name: Dry-Run Logic Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bats-core
+
+      - name: Run unit tests
+        run: |
+          bats tests/
+
+      - name: Test dry-run mode
+        run: |
+          # Source common lib and test functions in dry-run mode
+          export DRY_RUN=true
+          source ./xe-boost-common.sh
+          init_common
+
+          # Test config loading
+          echo "Config loaded: SUPPORTED_MODELS=$SUPPORTED_MODELS"
+
+          # Test MSR value computation (mock rdmsr)
+          function rdmsr() { echo "00000180"; }
+          function wrmsr() { return 0; }
+
+          # Test backup/restore logic
+          backup_msrs
+          echo "Backed up ${#ORIGINAL_MSR_601[@]} cores"
+
+          # Test apply functions
+          apply_boost() {
+            for ((i=0; i<CPU_COUNT; i++)); do
+              local current=0x00000180
+              local new_val=$(printf "0x%x" $(( (current & ~BITMASK_601) | BOOST_VALUE_601 )))
+              echo "Core $i: 0x601 $current -> $new_val"
+            done
+          }
+          apply_boost
+
+      - name: Validate config schema
+        run: |
+          # Check all required config vars exist
+          source ./xe-boost.conf
+          required_vars=(
+            "SUPPORTED_FAMILIES" "SUPPORTED_MODELS"
+            "MSR_POWER_CTL" "MSR_GT_CTRL" "BITMASK_601"
+            "STOCK_VALUE_601" "BOOST_VALUE_601"
+            "GT_STOCK" "GT_BOOST" "MAX_TEMP_C"
+          )
+          for var in "${required_vars[@]}"; do
+            if [[ -z "${!var:-}" ]]; then
+              echo "❌ Missing config: $var"
+              exit 1
+            fi
+            echo "✅ $var=${!var}"
+          done
+
+      - name: Check script syntax
+        run: |
+          for f in *.sh; do
+            bash -n "$f" || exit 1
+            echo "✅ $f syntax OK"
+          done

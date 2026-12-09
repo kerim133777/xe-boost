@@ -1,0 +1,55 @@
+name: ShellCheck
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  schedule:
+    - cron: '0 0 * * 0'  # Weekly
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+
+      - name: Run ShellCheck on all scripts
+        run: |
+          shellcheck --version
+          shellcheck -x \
+            install-xe-boost.sh \
+            xe-boost-apply.sh \
+            xe-boost-common.sh \
+            xe-boost-watcher.sh \
+            xe-boost-uninstall.sh
+
+      - name: Check for common issues
+        run: |
+          # Check for set -euo pipefail
+          for f in *.sh; do
+            if ! head -20 "$f" | grep -q 'set -euo pipefail'; then
+              echo "⚠️  $f: missing 'set -euo pipefail'"
+            fi
+          done
+
+          # Check for hardcoded paths that should be config
+          if grep -r '0x1[8C]0' --include="*.sh" | grep -v "xe-boost-common.sh" | grep -v "test"; then
+            echo "⚠️  Hardcoded MSR values found outside common lib"
+          fi
+
+          # Check for wrmsr -a usage
+          if grep -r 'wrmsr -a' --include="*.sh" | grep -v test; then
+            echo "❌  'wrmsr -a' found - use per-core writes instead"
+            exit 1
+          fi

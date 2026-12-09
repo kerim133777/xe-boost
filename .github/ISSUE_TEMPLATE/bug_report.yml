@@ -1,0 +1,94 @@
+name: Bug Report
+description: Report a bug or unexpected behavior
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please fill out the sections below.
+
+  - type: checkboxes
+    id: prerequisites
+    attributes:
+      label: Prerequisites
+      options:
+        - label: I've read the [troubleshooting guide](docs/troubleshooting.md)
+          required: true
+        - label: I've tested with `--dry-run` first
+          required: true
+        - label: This is not a hardware damage report (see Security Policy)
+          required: true
+
+  - type: input
+    id: cpu
+    attributes:
+      label: CPU Model
+      description: Output of `cat /proc/cpuinfo | grep -E "^(model name|model|stepping|microcode)" | head -4`
+      placeholder: "13th Gen Intel Core i5-1335U, model 186, stepping 3, microcode 0x6136"
+    validations:
+      required: true
+
+  - type: input
+    id: kernel
+    attributes:
+      label: Kernel Version
+      description: Output of `uname -r`
+      placeholder: "6.12.0-arch1-1"
+    validations:
+      required: true
+
+  - type: input
+    id: distro
+    attributes:
+      label: Distribution
+      description: Output of `cat /etc/os-release`
+      placeholder: "CachyOS, Arch-based"
+    validations:
+      required: true
+
+  - type: textarea
+    id: status-output
+    attributes:
+      label: xe-boost-apply.sh status Output
+      description: Run `xe-boost-apply.sh status` and paste output (redact sensitive values if needed)
+      render: bash
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs
+      description: Output of `journalctl -u xe-boost-watcher --no-pager -n 50`
+      render: bash
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug Description
+      description: Clear description of the bug, expected vs actual behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Numbered steps to reproduce the issue
+      placeholder: |
+        1. Install xe-boost
+        2. Run `xe-boost-apply.sh start`
+        3. Observe...
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - "Critical (system crash, data loss, hardware risk)"
+        - "High (feature broken, no workaround)"
+        - "Medium (feature degraded, workaround exists)"
+        - "Low (cosmetic, documentation)"
+    validations:
+      required: true
