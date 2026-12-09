@@ -133,7 +133,10 @@ write_msr_safe() {
     esac || die "wrmsr failed for MSR $msr"
 
     verify_val=$(read_msr_safe "$msr" "$core")
-    if [[ "$verify_val" != "$value" ]]; then
+    local norm_value norm_verify
+    norm_value=$(printf "0x%x" "$value")
+    norm_verify=$(printf "0x%x" "$verify_val")
+    if [[ "$norm_verify" != "$norm_value" ]]; then
         die "MSR $msr verification failed: wrote $value, read back $verify_val"
     fi
     debug "MSR $msr verified: $value"
