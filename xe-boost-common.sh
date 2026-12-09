@@ -9,17 +9,17 @@ CONFIG_FILE="/etc/xe-boost.conf"
 LOG_TAG="xe-boost"
 
 # Default config (overridden by /etc/xe-boost.conf)
-SUPPORTED_FAMILIES="6"           # Intel family
-SUPPORTED_MODELS="154 155 186 187 188 189 190 191"  # Alder Lake, Raptor Lake, Meteor Lake
-MSR_POWER_CTL=0x601              # MSR_IA32_PERF_CTL / PKG_POWER_LIMIT
-MSR_GT_CTRL=0x610                # MSR_RING_RATIO_LIMIT / GT control
-BITMASK_601=0x1FFF               # Bits we're allowed to modify (PL1 power limit)
-STOCK_VALUE_601=0x180            # Default PL1 (24W = 0x180/8)
-BOOST_VALUE_601=0x1C0            # Boost PL1 (28W = 0x1C0/8)
-GT_STOCK=0x004281b800df8100      # MSR 0x610 stock value
-GT_BOOST=0x004201b800de8208      # MSR 0x610 boost value
-MAX_TEMP_C=90                    # Thermal guard threshold
-DRY_RUN=false                    # Set true to test without writing MSRs
+export SUPPORTED_FAMILIES="6"           # Intel family
+export SUPPORTED_MODELS="154 155 186 187 188 189 190 191"  # Alder Lake, Raptor Lake, Meteor Lake
+export MSR_POWER_CTL=0x601              # MSR_IA32_PERF_CTL / PKG_POWER_LIMIT
+export MSR_GT_CTRL=0x610                # MSR_RING_RATIO_LIMIT / GT control
+export BITMASK_601=0x1FFF               # Bits we're allowed to modify (PL1 power limit)
+export STOCK_VALUE_601=0x180            # Default PL1 (24W = 0x180/8)
+export BOOST_VALUE_601=0x1C0            # Boost PL1 (28W = 0x1C0/8)
+export GT_STOCK=0x004281b800df8100      # MSR 0x610 stock value
+export GT_BOOST=0x004201b800de8208      # MSR 0x610 boost value
+export MAX_TEMP_C=90                    # Thermal guard threshold
+export DRY_RUN=false                    # Set true to test without writing MSRs
 
 # === STATE ===
 ORIGINAL_MSR_601=()
@@ -41,7 +41,7 @@ log() {
 die() { log "err" "$*"; exit 1; }
 warn() { log "warning" "$*"; }
 info() { log "info" "$*"; }
-debug() { [[ "${XE_BOOST_DEBUG:-}" == "1" ]] && log "debug" "$*"; }
+debug() { [[ "${XE_BOOST_DEBUG:-}" == "1" ]] && log "debug" "$*"; true; }
 
 # === CONFIG LOADING ===
 load_config() {
@@ -67,17 +67,20 @@ detect_cpu() {
     info "Detected CPU: family=$family model=$model stepping=$stepping microcode=$microcode"
 
     # Validate family
+    # shellcheck disable=SC2076  # RHS of =~ is intentionally quoted for literal match
     if [[ ! " $SUPPORTED_FAMILIES " =~ " $family " ]]; then
         die "Unsupported CPU family: $family (expected: $SUPPORTED_FAMILIES)"
     fi
 
     # Validate model
+    # shellcheck disable=SC2076  # RHS of =~ is intentionally quoted for literal match
     if [[ ! " $SUPPORTED_MODELS " =~ " $model " ]]; then
         warn "Untested CPU model: $model (supported: $SUPPORTED_MODELS)"
         warn "Continuing anyway - verify MSR values manually!"
     fi
 
     # Verify MSR module
+    # shellcheck disable=SC2337  # grep -q in pipefail is safe here
     if ! lsmod | grep -q "^msr "; then
         info "Loading MSR kernel module..."
         modprobe msr || die "Failed to load msr module (need root)"
@@ -124,8 +127,8 @@ backup_msrs() {
     ORIGINAL_MSR_601=()
     ORIGINAL_MSR_610=()
     for ((i=0; i<CPU_COUNT; i++)); do
-        ORIGINAL_MSR_601[$i]=$(read_msr_safe "$MSR_POWER_CTL" "$i")
-        ORIGINAL_MSR_610[$i]=$(read_msr_safe "$MSR_GT_CTRL" "$i")
+        ORIGINAL_MSR_601[i]=$(read_msr_safe "$MSR_POWER_CTL" "$i")
+        ORIGINAL_MSR_610[i]=$(read_msr_safe "$MSR_GT_CTRL" "$i")
         debug "Core $i: 0x601=${ORIGINAL_MSR_601[i]} 0x610=${ORIGINAL_MSR_610[i]}"
     done
 }

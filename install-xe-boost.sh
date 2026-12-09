@@ -43,6 +43,7 @@ model=$(awk -F: '/^model\t/ {print $2; exit}' /proc/cpuinfo | xargs)
 echo "CPU model: $model"
 
 # Check GPU freq dirs
+# shellcheck disable=SC2337  # grep -q in pipefail is safe here
 if ! find /sys/class/drm -name "freq0" -type d | grep -q .; then
     echo "ERROR: No Intel Xe GPU frequency control found"
     exit 1
@@ -56,6 +57,7 @@ if ! systemctl is-active --quiet power-profiles-daemon 2>/dev/null; then
 fi
 
 # Check msr module
+# shellcheck disable=SC2337  # grep -q in pipefail is safe here
 if ! lsmod | grep -q "^msr "; then
     echo "Loading MSR module..."
     modprobe msr

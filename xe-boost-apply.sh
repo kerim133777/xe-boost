@@ -8,11 +8,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=/dev/null
 source "$SCRIPT_DIR/xe-boost-common.sh"
 
-# Parse arguments
+# Parse arguments (handle both direct execution and sourcing)
 MODE="${1:-}"
-if [[ "$2" == "--dry-run" ]] || [[ "$1" == "--dry-run" ]]; then
+# shellcheck disable=SC2034  # DRY_RUN is used by sourced xe-boost-common.sh
+if [[ -n "${2:-}" && "$2" == "--dry-run" ]] || [[ "${1:-}" == "--dry-run" ]]; then
     DRY_RUN=true
-    [[ "$1" == "--dry-run" ]] && MODE="${2:-}"
+    [[ "${1:-}" == "--dry-run" ]] && MODE="${2:-}"
 fi
 
 show_usage() {
@@ -107,21 +108,23 @@ apply_stock() {
     info "Stock mode restored successfully"
 }
 
-# Main
-init_common
+# Main - only run when executed directly, not when sourced
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    init_common
 
-case "$MODE" in
-    start)
-        apply_boost
-        ;;
-    end)
-        apply_stock
-        ;;
-    status)
-        show_status
-        ;;
-    *)
-        show_usage
-        exit 1
-        ;;
-esac
+    case "$MODE" in
+        start)
+            apply_boost
+            ;;
+        end)
+            apply_stock
+            ;;
+        status)
+            show_status
+            ;;
+        *)
+            show_usage
+            exit 1
+            ;;
+    esac
+fi

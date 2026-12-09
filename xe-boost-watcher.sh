@@ -8,12 +8,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=/dev/null
 source "$SCRIPT_DIR/xe-boost-common.sh"
 
-# Parse arguments
-if [[ "${1:-}" == "--dry-run" ]]; then
-    DRY_RUN=true
-    info "Running in DRY-RUN mode"
-fi
-
 # === STATE ===
 SHUTDOWN=false
 APPLY_SCRIPT="$SCRIPT_DIR/xe-boost-apply.sh"
@@ -27,16 +21,17 @@ cleanup() {
         "$APPLY_SCRIPT" end || warn "Failed to restore stock settings on exit"
     fi
 }
-trap cleanup SIGTERM SIGINT SIGHUP
 
 # === POWER PROFILE DETECTION ===
 detect_dbus_dest() {
     # Try power-profiles-daemon first (newer)
+    # shellcheck disable=SC2337  # grep -q in pipefail is safe here
     if busctl list --no-legend 2>/dev/null | grep -q "net.hadess.PowerProfiles"; then
         echo "net.hadess.PowerProfiles"
         return
     fi
     # Fallback to UPower (older)
+    # shellcheck disable=SC2337  # grep -q in pipefail is safe here
     if busctl list --no-legend 2>/dev/null | grep -q "org.freedesktop.UPower.PowerProfiles"; then
         echo "org.freedesktop.UPower.PowerProfiles"
         return
@@ -63,6 +58,14 @@ apply_profile() {
 
 # === MAIN LOOP ===
 main() {
+    # Parse arguments
+    if [[ "${1:-}" == "--dry-run" ]]; then
+        DRY_RUN=true
+        info "Running in DRY-RUN mode"
+    fi
+
+    trap cleanup SIGTERM SIGINT SIGHUP
+
     info "Starting xe-boost watcher..."
 
     init_common
@@ -103,4 +106,7 @@ main() {
     info "Watcher stopped"
 }
 
-main "$@"
+# Only run main when executed directly, not when sourced
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    main "$@"
+fi
