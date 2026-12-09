@@ -2,6 +2,7 @@
 # xe-boost - Intel Xe GPU Boost for Linux
 # Single-file version with all features: thermal guard, dry-run, config-driven, auto-rollback
 # Usage: xe-boost.sh [install|uninstall|start|end|status|watcher] [--dry-run]
+# Version: 1.0.0
 
 set -euo pipefail
 
