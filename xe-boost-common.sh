@@ -109,7 +109,6 @@ write_msr_safe() {
     case "$scope" in
         package) wrmsr -p "$core" "$msr" "$value" ;;
         core)    wrmsr -c "$core" "$msr" "$value" ;;
-        all)     wrmsr -a "$msr" "$value" ;;
         *)       die "Invalid scope: $scope" ;;
     esac || die "wrmsr failed for MSR $msr"
 
