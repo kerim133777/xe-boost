@@ -113,7 +113,7 @@ read_msr_safe() {
         return 0
     fi
     local val
-    val=$(rdmsr -c "$core" "$msr" 2>/dev/null) || die "Failed to read MSR $msr on core $core"
+    val=$(rdmsr -p "$core" -x "$msr" 2>/dev/null) || die "Failed to read MSR $msr on core $core"
     printf "0x%s" "$val"
 }
 
@@ -128,7 +128,7 @@ write_msr_safe() {
 
     case "$scope" in
         package) wrmsr -p "$core" "$msr" "$value" ;;
-        core)    wrmsr -c "$core" "$msr" "$value" ;;
+        core)    wrmsr -p "$core" "$msr" "$value" ;;
         *)       die "Invalid scope: $scope" ;;
     esac || die "wrmsr failed for MSR $msr"
 
