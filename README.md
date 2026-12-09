@@ -55,6 +55,7 @@
 
 ## Quick Start
 
+### Option 1: Full Install (Multi-File, Systemd Service)
 ```bash
 # Clone and install
 git clone https://github.com/kerim133777/xe-boost.git
@@ -69,11 +70,32 @@ The installer:
 4. Installs scripts to `/usr/local/bin`, config to `/etc/xe-boost.conf`
 5. Enables and starts the systemd service
 
+### Option 2: Single-File Standalone
+```bash
+# Download and run directly (no install needed)
+curl -fsSL https://raw.githubusercontent.com/kerim133777/xe-boost/master/xe-boost.sh -o xe-boost.sh
+chmod +x xe-boost.sh
+
+# Test with dry-run
+./xe-boost.sh status --dry-run
+
+# Install systemd service from single file
+sudo ./xe-boost.sh install
+
+# Manual control
+sudo ./xe-boost.sh start    # Apply boost
+sudo ./xe-boost.sh end      # Revert to stock
+./xe-boost.sh status        # View current state
+./xe-boost.sh watcher       # Run D-Bus monitor (service mode)
+```
+
+The single file `xe-boost.sh` contains **all features** (config, CPU detection, MSR safety, thermal guard, GPU freq control, watcher, install/uninstall) in one executable.
+
 ---
 
 ## Usage
 
-### Manual Control
+### Manual Control (Multi-File Version)
 ```bash
 # View current state (MSRs, GPU frequencies, temperatures)
 xe-boost-apply.sh status
@@ -88,6 +110,21 @@ sudo xe-boost-apply.sh end
 xe-boost-apply.sh start --dry-run
 ```
 
+### Manual Control (Single-File Version)
+```bash
+# View current state
+./xe-boost.sh status
+
+# Apply boost (higher PL1, max GPU freq)
+sudo ./xe-boost.sh start
+
+# Revert to stock
+sudo ./xe-boost.sh end
+
+# Test without writing MSRs
+./xe-boost.sh start --dry-run
+```
+
 ### Automatic (via power profile)
 ```bash
 # Switch to performance → boost applies automatically
@@ -99,11 +136,15 @@ powerprofilesctl set balanced
 
 ### Logs & Debugging
 ```bash
-# Follow service logs
+# Follow service logs (multi-file)
 journalctl -u xe-boost-watcher -f
+
+# Follow service logs (single-file service)
+journalctl -u xe-boost -f
 
 # Enable debug logging
 XE_BOOST_DEBUG=1 xe-boost-apply.sh status
+XE_BOOST_DEBUG=1 ./xe-boost.sh status
 ```
 
 ---
@@ -135,13 +176,21 @@ MAX_TEMP_C=90
 
 ## Uninstall
 
+### Multi-File Version
 ```bash
 sudo xe-boost-uninstall.sh
 ```
-- Stops/disables service
-- Restores original MSR values
-- Removes all installed files
-- Optionally removes `msr` kernel module auto-load
+
+### Single-File Version
+```bash
+sudo ./xe-boost.sh uninstall
+```
+
+Both uninstallers:
+- Stop/disable service
+- Restore original MSR values
+- Remove all installed files
+- Optionally remove `msr` kernel module auto-load
 
 ---
 
